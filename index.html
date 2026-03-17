@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Capybara Run ULTRA</title>
+<style>
+body{margin:0;overflow:hidden;background:#111;font-family:Arial}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:white;z-index:10}
+#menu{background:#000a;padding:30px;border-radius:10px;text-align:center}
+#menu button{padding:10px 20px;font-size:18px}
+#game{width:100vw;height:400px;position:relative;background:linear-gradient(#9be7ff,#fff);overflow:hidden}
+.layer{position:absolute;bottom:0;width:200%;height:100%}
+.bg1{background:linear-gradient(#7ec8e3,#fff)}
+.bg2{background:url('https://upload.wikimedia.org/wikipedia/commons/6/6f/Volcano_clipart.svg') repeat-x bottom/200px}
+#capy{width:70px;height:45px;background:#8b5a2b;border-radius:30px;position:absolute;bottom:0;left:120px;transition:.1s}
+.duck{height:25px}
+.rage{box-shadow:0 0 80px red;background:gold;transform:scale(1.5)}
+.obstacle{position:absolute;bottom:0;background:green}
+.bird{position:absolute;bottom:100px;width:40px;height:20px;background:black}
+.power{position:absolute;width:25px;height:25px;background:yellow;border-radius:50%}
+#hud{position:absolute;top:10px;right:20px;color:#000}
+#boss{position:absolute;bottom:0;left:100%;width:200px;height:200px;background:red;border-radius:50%}
+.shake{animation:shake .1s infinite}
+@keyframes shake{0%{transform:translate(2px)}50%{transform:translate(-2px)}100%{transform:translate(2px)}}
+</style>
+</head>
+<body>
+
+<div id="ui">
+<div id="menu">
+<h1>Capybara Run ULTRA</h1>
+<p>↑ Jump | ↓ Duck | X Rage | P Pause</p>
+<button onclick="start()">START</button>
+</div>
+</div>
+
+<div id="game" style="display:none">
+<div class="layer bg1" id="l1"></div>
+<div class="layer bg2" id="l2"></div>
+<div id="capy"></div>
+<div id="hud">HP <span id="hp">3</span> | Score <span id="score">0</span> | HI <span id="hi">0</span></div>
+<div id="boss"></div>
+</div>
+
+<script>
+let g=document.getElementById("game")
+let capy=document.getElementById("capy")
+let hpEl=document.getElementById("hp")
+let scoreEl=document.getElementById("score")
+let hiEl=document.getElementById("hi")
+let boss=document.getElementById("boss")
+
+let pos=0,vel=0,grav=-0.8
+let speed=6,score=0,hi=localStorage.hi||0,hp=3
+let rage=false,pause=false
+hiEl.innerText=hi
+
+function start(){
+document.getElementById("ui").style.display="none"
+g.style.display="block"
+setInterval(loop,20)
+setInterval(spawn,1200)
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key==="ArrowUp"&&pos===0)vel=13
+if(e.key==="ArrowDown")capy.classList.add("duck")
+if(e.key==="p")pause=!pause
+if(e.key.toLowerCase()==="x"&&!rage){
+rage=true
+capy.classList.add("rage")
+speed=15
+g.classList.add("shake")
+setTimeout(()=>{
+rage=false
+capy.classList.remove("rage")
+speed=6
+g.classList.remove("shake")
+},8000)
+}
+})
+
+document.addEventListener("keyup",e=>{
+if(e.key==="ArrowDown")capy.classList.remove("duck")
+})
+
+function spawn(){
+let o=document.createElement("div")
+if(Math.random()<.6){
+o.className="obstacle"
+o.style.width=30+Math.random()*20+"px"
+o.style.height=40+Math.random()*30+"px"
+o.style.bottom="0"
+}else if(Math.random()<.8){
+o.className="bird"
+}else{
+o.className="power"
+}
+o.style.left="100vw"
+g.appendChild(o)
+
+let mv=setInterval(()=>{
+if(pause)return
+let x=o.offsetLeft-speed
+o.style.left=x+"px"
+
+if(o.className==="power"&&x<150&&x>100&&pos<50){
+rage=true
+capy.classList.add("rage")
+setTimeout(()=>{rage=false;capy.classList.remove("rage")},5000)
+o.remove()
+}
+
+if(!rage&&x<150&&x>100&&pos<50&&o.className!=="power"){
+hp--
+hpEl.innerText=hp
+o.remove()
+if(hp<=0)gameOver()
+}
+
+if(x<-50){o.remove();clearInterval(mv)}
+
+},20)
+}
+
+function loop(){
+if(pause)return
+vel+=grav
+pos+=vel
+if(pos<0){pos=0;vel=0}
+capy.style.bottom=pos+"px"
+
+score+=rage?2:0.1
+scoreEl.innerText=Math.floor(score)
+
+if(score>hi){hi=Math.floor(score);localStorage.hi=hi;hiEl.innerText=hi}
+
+speed+=0.002
+
+if(score>2000){boss.style.left=(boss.offsetLeft-speed)+"px"}
+}
+
+function gameOver(){
+alert("Game Over 🐹")
+location.reload()
+}
+</script>
+</body>
+</html>
